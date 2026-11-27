@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Knya QC Data Entry</title>
+  <title>Knya QC & Barcode Tool</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -14,9 +16,10 @@
       margin: 0;
       padding: 20px;
       min-height: 100vh;
+      color: #0f172a;
     }
     .card {
-      max-width: 580px;
+      max-width: 920px;
       margin: 0 auto;
       background: #ffffff;
       padding: 24px;
@@ -35,7 +38,7 @@
     }
     .banner-img {
       width: 100%;
-      height: 220px;
+      height: 210px;
       object-fit: cover;
       object-position: center 20%;
       display: block;
@@ -45,49 +48,74 @@
       background: linear-gradient(90deg, #0284c7, #0d9488);
       border-radius: 12px;
       color: #ffffff;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     h2 {
       margin: 0;
       font-size: 24px;
-      letter-spacing: 0.3px;
     }
     .sub-tag {
       margin-top: 4px;
       font-size: 13px;
       color: #e0f2fe;
     }
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .tab-btn {
+      padding: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 12px;
+      border: 2px solid #0284c7;
+      background: #f0f9ff;
+      color: #0369a1;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, #0284c7, #0d9488);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+    }
+    .section {
+      display: none;
+    }
+    .section.active {
+      display: block;
+    }
     label {
       display: block;
-      margin-top: 16px;
-      margin-bottom: 7px;
+      margin-top: 14px;
+      margin-bottom: 6px;
       font-weight: bold;
-      font-size: 16px;
-      color: #0f172a;
+      font-size: 15px;
     }
-    input, textarea {
+    input, textarea, select {
       width: 100%;
-      padding: 14px 15px;
-      font-size: 17px;
+      padding: 13px 14px;
+      font-size: 16px;
       border-radius: 10px;
       border: 2px solid #cbd5e1;
       background: #f8fafc;
       color: #0f172a;
-      transition: border-color 0.2s, background 0.2s;
     }
-    input:focus, textarea:focus {
+    input:focus, textarea:focus, select:focus {
       outline: none;
       border-color: #0284c7;
       background: #ffffff;
     }
     textarea {
-      min-height: 85px;
+      min-height: 80px;
       resize: vertical;
     }
-    button {
+    .primary-btn {
       width: 100%;
-      margin-top: 22px;
-      padding: 16px;
+      margin-top: 20px;
+      padding: 15px;
       font-size: 18px;
       background: linear-gradient(90deg, #16a34a, #15803d);
       color: #ffffff;
@@ -95,21 +123,128 @@
       border-radius: 12px;
       font-weight: bold;
       cursor: pointer;
-      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
     }
-    button:hover:not(:disabled) {
-      filter: brightness(1.05);
-    }
-    button:disabled {
+    .primary-btn:disabled {
       background: #86efac;
       cursor: not-allowed;
-      box-shadow: none;
     }
-    #status {
-      margin-top: 16px;
-      font-weight: bold;
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+    .btn-row button {
+      flex: 1 1 200px;
+      padding: 14px;
       font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .gen-btn {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .print-btn {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .hint-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #fef9c3;
+      border-left: 4px solid #eab308;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    #status, #bcStatus {
+      margin-top: 14px;
+      font-weight: bold;
+      font-size: 15px;
+    }
+    .labels-preview {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      padding: 16px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      min-height: 120px;
+    }
+    .label-card {
+      background: #ffffff;
+      border: 1.5px solid #0f172a;
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
       text-align: center;
+      overflow: hidden;
+    }
+    .label-title {
+      font-weight: bold;
+      line-height: 1.2;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .label-sub {
+      line-height: 1.2;
+      color: #334155;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .label-card svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .card {
+        max-width: none !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .banner-box, .title-bar, .nav-tabs, #qcSection, .bc-controls, .hint-box, #bcStatus {
+        display: none !important;
+      }
+      .labels-preview {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+        display: block !important;
+      }
+      .label-card {
+        border: none !important;
+        border-radius: 0 !important;
+        page-break-after: always;
+        break-after: page;
+        margin: 0 !important;
+      }
+      .label-card:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
     }
   </style>
 </head>
@@ -120,38 +255,140 @@
     </div>
 
     <div class="title-bar">
-      <h2>QC Data Entry</h2>
-      <div class="sub-tag">Daily Manpower Entry</div>
+      <h2>Knya Operations Portal</h2>
+      <div class="sub-tag">QC Data Entry & Separate Label Barcode Generator</div>
     </div>
 
-    <form id="qcForm">
-      <label for="poNumber">PO Number</label>
-      <input type="text" id="poNumber" placeholder="PO number likhein" required />
+    <div class="nav-tabs">
+      <button type="button" id="tabQc" class="tab-btn active" onclick="switchTab('qc')">QC Data</button>
+      <button type="button" id="tabBc" class="tab-btn" onclick="switchTab('bc')">Barcode</button>
+    </div>
 
-      <label for="itemName">Item Name</label>
-      <input type="text" id="itemName" placeholder="Item ka naam likhein" required />
+    <!-- QC DATA SECTION -->
+    <div id="qcSection" class="section active">
+      <form id="qcForm">
+        <label for="poNumber">PO Number</label>
+        <input type="text" id="poNumber" placeholder="PO number likhein" required />
 
-      <label for="size">Size</label>
-      <input type="text" id="size" placeholder="Size likhein" required />
+        <label for="itemName">Item Name</label>
+        <input type="text" id="itemName" placeholder="Item ka naam likhein" required />
 
-      <label for="boxQuantity">BOX Quantity</label>
-      <input type="number" id="boxQuantity" placeholder="Box ki sankhya" required />
+        <label for="size">Size</label>
+        <input type="text" id="size" placeholder="Size likhein" required />
 
-      <label for="physicalQuantity">Physical Quantity</label>
-      <input type="number" id="physicalQuantity" placeholder="Physical quantity likhein" required />
+        <label for="boxQuantity">BOX Quantity</label>
+        <input type="number" id="boxQuantity" placeholder="Box ki sankhya" required />
 
-      <label for="remarks">Remarks (Optional)</label>
-      <textarea id="remarks" placeholder="Koi extra note ho to likhein"></textarea>
+        <label for="physicalQuantity">Physical Quantity</label>
+        <input type="number" id="physicalQuantity" placeholder="Physical quantity likhein" required />
 
-      <button type="submit" id="submitBtn">Save Data</button>
-    </form>
+        <label for="remarks">Remarks (Optional)</label>
+        <textarea id="remarks" placeholder="Koi extra note ho to likhein"></textarea>
 
-    <p id="status"></p>
+        <button type="submit" id="submitBtn" class="primary-btn">Save Data</button>
+      </form>
+      <p id="status"></p>
+    </div>
+
+    <!-- BARCODE SECTION -->
+    <div id="bcSection" class="section">
+      <div class="bc-controls">
+        <label for="excelFile">Excel / CSV File Upload Karein (.xlsx, .xls, .csv)</label>
+        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+
+        <div class="grid-3">
+          <div>
+            <label for="labelSize">Label / Printer Size</label>
+            <select id="labelSize" onchange="toggleCustomSize(); renderBarcodes();">
+              <option value="2x1">2" × 1" (TSC Thermal)</option>
+              <option value="4x6">4" × 6" Label</option>
+              <option value="6x4">6" × 4" Label</option>
+              <option value="custom">Custom Size (Inch)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="orientation">Orientation</label>
+            <select id="orientation" onchange="renderBarcodes();">
+              <option value="landscape">Landscape</option>
+              <option value="portrait">Portrait</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="barcodeCol">Barcode Value Column</label>
+            <select id="barcodeCol" onchange="renderBarcodes();">
+              <option value="">Pehle Excel file chunein</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customSizeBox" style="display: none; margin-top: 10px;">
+          <div class="grid-3">
+            <div>
+              <label for="customW">Width (Inch)</label>
+              <input type="number" id="customW" step="0.1" value="3" onchange="renderBarcodes();" />
+            </div>
+            <div>
+              <label for="customH">Height (Inch)</label>
+              <input type="number" id="customH" step="0.1" value="2" onchange="renderBarcodes();" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label for="titleCol">Top Text / Item Column (Optional)</label>
+            <select id="titleCol" onchange="renderBarcodes();">
+              <option value="">Koi nahi</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="subCol">Extra Info / Size / Qty (Optional)</label>
+            <select id="subCol" onchange="renderBarcodes();">
+              <option value="">Koi nahi</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="copiesCol">Copies Column (Optional)</label>
+            <select id="copiesCol" onchange="renderBarcodes();">
+              <option value="">Har row ka 1 label</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="gen-btn" onclick="renderBarcodes()">Generate Separate Barcodes</button>
+          <button type="button" class="print-btn" onclick="window.print()">Print Labels</button>
+        </div>
+
+        <div class="hint-box">
+          Print karte waqt browser ke <strong>Print</strong> box mein wahi <strong>Paper Size</strong> aur <strong>Landscape / Portrait</strong> chunein, aur <strong>Margins: None</strong> rakhein taaki har label alag page/sticker par aaye.
+        </div>
+      </div>
+
+      <p id="bcStatus"></p>
+      <div id="labelsPreview" class="labels-preview"></div>
+    </div>
   </div>
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwD5-bB63EuYznfENqmt9KGHBnnJ1IT9Htn8sFQGJT-HhseQOLraKna6Kwd3aSQwajgg/exec";
 
+    let excelRows = [];
+    let excelHeaders = [];
+
+    function switchTab(tab) {
+      const isQc = tab === "qc";
+      document.getElementById("qcSection").classList.toggle("active", isQc);
+      document.getElementById("bcSection").classList.toggle("active", !isQc);
+      document.getElementById("tabQc").classList.toggle("active", isQc);
+      document.getElementById("tabBc").classList.toggle("active", !isQc);
+    }
+
+    // QC Form Submit
     const form = document.getElementById("qcForm");
     const btn = document.getElementById("submitBtn");
     const status = document.getElementById("status");
@@ -191,6 +428,198 @@
         btn.textContent = "Save Data";
       }
     });
+
+    // Excel File Upload
+    document.getElementById("excelFile").addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+          if (!json.length) {
+            document.getElementById("bcStatus").style.color = "#b91c1c";
+            document.getElementById("bcStatus").textContent = "File mein koi data nahi mila.";
+            return;
+          }
+
+          excelRows = json;
+          excelHeaders = Object.keys(json[0]);
+          populateColumnDropdowns(excelHeaders);
+          renderBarcodes();
+        } catch (err) {
+          document.getElementById("bcStatus").style.color = "#b91c1c";
+          document.getElementById("bcStatus").textContent = "File padhne mein dikkat aayi. Sahi Excel/CSV file chunein.";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function populateColumnDropdowns(headers) {
+      const bcSelect = document.getElementById("barcodeCol");
+      const titleSelect = document.getElementById("titleCol");
+      const subSelect = document.getElementById("subCol");
+      const copiesSelect = document.getElementById("copiesCol");
+
+      bcSelect.innerHTML = "";
+      titleSelect.innerHTML = '<option value="">Koi nahi</option>';
+      subSelect.innerHTML = '<option value="">Koi nahi</option>';
+      copiesSelect.innerHTML = '<option value="">Har row ka 1 label</option>';
+
+      headers.forEach((h, idx) => {
+        const opt1 = new Option(h, h);
+        if (idx === 0) opt1.selected = true;
+        bcSelect.add(opt1);
+
+        titleSelect.add(new Option(h, h));
+        subSelect.add(new Option(h, h));
+        copiesSelect.add(new Option(h, h));
+      });
+    }
+
+    function toggleCustomSize() {
+      const isCustom = document.getElementById("labelSize").value === "custom";
+      document.getElementById("customSizeBox").style.display = isCustom ? "block" : "none";
+    }
+
+    function getDimensionsInch() {
+      const preset = document.getElementById("labelSize").value;
+      const orient = document.getElementById("orientation").value;
+
+      let w = 2;
+      let h = 1;
+
+      if (preset === "2x1") {
+        w = 2;
+        h = 1;
+      } else if (preset === "4x6") {
+        w = 4;
+        h = 6;
+      } else if (preset === "6x4") {
+        w = 6;
+        h = 4;
+      } else {
+        w = parseFloat(document.getElementById("customW").value) || 2;
+        h = parseFloat(document.getElementById("customH").value) || 1;
+      }
+
+      if (orient === "portrait" && w > h) {
+        return { w: h, h: w };
+      }
+      if (orient === "landscape" && h > w) {
+        return { w: h, h: w };
+      }
+      return { w, h };
+    }
+
+    function renderBarcodes() {
+      const preview = document.getElementById("labelsPreview");
+      const bcStatus = document.getElementById("bcStatus");
+      preview.innerHTML = "";
+
+      if (!excelRows.length) {
+        bcStatus.style.color = "#334155";
+        bcStatus.textContent = "Barcode banane ke liye upar se Excel/CSV file upload karein.";
+        return;
+      }
+
+      const bcCol = document.getElementById("barcodeCol").value;
+      const titleCol = document.getElementById("titleCol").value;
+      const subCol = document.getElementById("subCol").value;
+      const copiesCol = document.getElementById("copiesCol").value;
+      const { w, h } = getDimensionsInch();
+
+      // Dynamic print page rule
+      let pageStyle = document.getElementById("dynamicPrintStyle");
+      if (!pageStyle) {
+        pageStyle = document.createElement("style");
+        pageStyle.id = "dynamicPrintStyle";
+        document.head.appendChild(pageStyle);
+      }
+      pageStyle.textContent = `@media print { @page { size: ${w}in ${h}in; margin: 0; } }`;
+
+      const isSmall = w <= 2.5 && h <= 1.5;
+      const titleFontPx = isSmall ? 10 : 14;
+      const subFontPx = isSmall ? 9 : 12;
+      const barHeight = isSmall ? 28 : 55;
+      const barWidth = isSmall ? 1.3 : 2;
+      const textFontSize = isSmall ? 10 : 14;
+
+      let totalGenerated = 0;
+      let skipped = 0;
+
+      excelRows.forEach((row, rIndex) => {
+        const rawCode = String(row[bcCol] ?? "").trim();
+        if (!rawCode) {
+          skipped++;
+          return;
+        }
+
+        let copies = 1;
+        if (copiesCol) {
+          const parsed = parseInt(row[copiesCol], 10);
+          if (!isNaN(parsed) && parsed > 0) {
+            copies = Math.min(parsed, 500);
+          }
+        }
+
+        const titleText = titleCol ? String(row[titleCol] ?? "").trim() : "";
+        const subText = subCol ? String(row[subCol] ?? "").trim() : "";
+
+        for (let c = 0; c < copies; c++) {
+          const card = document.createElement("div");
+          card.className = "label-card";
+          card.style.width = `${w}in`;
+          card.style.height = `${h}in`;
+
+          if (titleText) {
+            const tEl = document.createElement("div");
+            tEl.className = "label-title";
+            tEl.style.fontSize = `${titleFontPx}px`;
+            tEl.textContent = titleText;
+            card.appendChild(tEl);
+          }
+
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          const svgId = `bc_${rIndex}_${c}_${totalGenerated}`;
+          svg.setAttribute("id", svgId);
+          card.appendChild(svg);
+
+          if (subText) {
+            const sEl = document.createElement("div");
+            sEl.className = "label-sub";
+            sEl.style.fontSize = `${subFontPx}px`;
+            sEl.textContent = subText;
+            card.appendChild(sEl);
+          }
+
+          preview.appendChild(card);
+
+          try {
+            JsBarcode(`#${svgId}`, rawCode, {
+              format: "CODE128",
+              width: barWidth,
+              height: barHeight,
+              displayValue: true,
+              fontSize: textFontSize,
+              margin: 2
+            });
+            totalGenerated++;
+          } catch (e) {
+            card.remove();
+            skipped++;
+          }
+        }
+      });
+
+      bcStatus.style.color = "#15803d";
+      bcStatus.textContent = `${totalGenerated} separate barcodes taiyar (${w}" × ${h}", ${document.getElementById("orientation").value})${skipped ? ` • ${skipped} khali/invalid row skip hui` : ""}.`;
+    }
   </script>
 </body>
 </html>
