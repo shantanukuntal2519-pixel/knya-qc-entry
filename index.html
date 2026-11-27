@@ -146,14 +146,16 @@
     }
     .bc-actions {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       margin-top: 18px;
+      flex-wrap: wrap;
     }
     .bc-actions button {
       flex: 1;
+      min-width: 110px;
       margin-top: 0;
-      padding: 13px;
-      font-size: 15px;
+      padding: 12px 10px;
+      font-size: 14px;
       border: none;
       border-radius: 10px;
       font-weight: bold;
@@ -162,6 +164,9 @@
     }
     .btn-gen {
       background: linear-gradient(90deg, #0284c7, #0369a1);
+    }
+    .btn-pdf {
+      background: linear-gradient(90deg, #7c3aed, #6d28d9);
     }
     .btn-print {
       background: linear-gradient(90deg, #16a34a, #15803d);
@@ -200,10 +205,10 @@
       white-space: nowrap;
     }
     .barcode-label svg {
-      width: 100% !important;
-      max-width: 100% !important;
+      width: auto !important;
+      max-width: 78% !important;
       height: auto !important;
-      max-height: 68% !important;
+      max-height: 56% !important;
       display: block;
     }
 
@@ -333,6 +338,7 @@
 
         <div class="bc-actions">
           <button type="button" class="btn-gen" onclick="generateBarcodes()">Generate</button>
+          <button type="button" class="btn-pdf" onclick="downloadPdf()">Download PDF</button>
           <button type="button" class="btn-print" onclick="window.print()">Print</button>
         </div>
       </div>
@@ -437,83 +443,14 @@
       return { w, h };
     }
 
-    function generateBarcodes() {
-      const list = document.getElementById("barcodeList");
+    function downloadPdf() {
       const msg = document.getElementById("bcMsg");
-      list.innerHTML = "";
-
-      if (!uploadedRows.length) {
+      if (!document.getElementById("barcodeList").children.length) {
         msg.style.color = "#b91c1c";
-        msg.textContent = "Pehle Excel / CSV file upload karein.";
+        msg.textContent = "Pehle Generate par click karke barcodes banayein.";
         return;
       }
-
-      const { w, h } = getSizeInches();
-
-      let dynStyle = document.getElementById("printSizeStyle");
-      if (!dynStyle) {
-        dynStyle = document.createElement("style");
-        dynStyle.id = "printSizeStyle";
-        document.head.appendChild(dynStyle);
-      }
-      dynStyle.textContent = `@media print { @page { size: ${w}in ${h}in; margin: 0; } }`;
-
-      const compact = Math.min(w, h) <= 1.5;
-      const barH = compact ? 22 : 42;
-      const fontSz = compact ? 8 : 11;
-
-      let count = 0;
-
-      uploadedRows.forEach((row, idx) => {
-        const vals = Object.values(row)
-          .map(v => String(v ?? "").trim())
-          .filter(v => v !== "");
-
-        if (!vals.length) return;
-
-        // Lamba text ho to barcode thin/lamba na ho isliye short code banate hain
-        const codeValue = vals[0].slice(0, 24);
-        const extraInfo = vals.slice(1).join(" | ").slice(0, 45);
-        const adaptiveBarW = codeValue.length > 14 ? 1 : (compact ? 1.1 : 1.5);
-
-        const label = document.createElement("div");
-        label.className = "barcode-label";
-        label.style.width = `${w}in`;
-        label.style.height = `${h}in`;
-
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        const svgId = `svg_lbl_${idx}_${count}`;
-        svg.setAttribute("id", svgId);
-        label.appendChild(svg);
-
-        if (extraInfo) {
-          const infoEl = document.createElement("div");
-          infoEl.className = "lbl-line";
-          infoEl.style.fontSize = `${fontSz}px`;
-          infoEl.textContent = extraInfo;
-          label.appendChild(infoEl);
-        }
-
-        list.appendChild(label);
-
-        try {
-          JsBarcode(`#${svgId}`, codeValue, {
-            format: "CODE128",
-            width: adaptiveBarW,
-            height: barH,
-            displayValue: true,
-            fontSize: fontSz,
-            margin: 1
-          });
-          count++;
-        } catch (err) {
-          label.remove();
-        }
-      });
-
-      msg.style.color = "#15803d";
-      msg.textContent = `${count} separate barcode labels generate ho gaye (${w}" × ${h}").`;
+      msg.style.color = "#6d28d9";
+      msg.textContent = "PDF save karne ke liye Destination mein 'Save as PDF' chunein.";
+      window.print();
     }
-  </script>
-</body>
-</html>
