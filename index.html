@@ -25,20 +25,17 @@
       align-items: center;
       gap: 12px;
       margin-bottom: 18px;
-      flex-wrap: wrap;
     }
     h2 {
       margin: 0;
       font-size: 20px;
     }
-    .sheet-link {
-      background: #1a73e8;
-      color: #ffffff;
-      text-decoration: none;
-      padding: 8px 14px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: bold;
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #16a34a;
     }
     label {
       display: block;
@@ -56,7 +53,7 @@
       border: 1px solid #cbd5e1;
     }
     textarea {
-      min-height: 80px;
+      min-height: 75px;
       resize: vertical;
     }
     button {
@@ -82,28 +79,29 @@
   <div class="card">
     <div class="top-bar">
       <h2>QC Data Entry</h2>
-      <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/1xicQjMRsRdaggpPHhNE3bdxUIRo38vFlopG7Zthk0mgU/edit" target="_blank" rel="noopener noreferrer">
-        Master Sheet Dekhein
-      </a>
+      <img src="profile.jpg" alt="Profile Photo" class="avatar" />
     </div>
 
     <form id="qcForm">
-      <label for="staffName">Staff Name</label>
-      <input type="text" id="staffName" placeholder="Staff ka naam likhein" required />
+      <label for="poNumber">PO Number</label>
+      <input type="text" id="poNumber" placeholder="PO number likhein" required />
 
-      <label for="qcItem">QC Item / Process</label>
-      <input type="text" id="qcItem" placeholder="Item ya process ka naam" required />
+      <label for="itemName">Item Name</label>
+      <input type="text" id="itemName" placeholder="Item ka naam likhein" required />
+
+      <label for="size">Size</label>
+      <input type="text" id="size" placeholder="Size likhein" required />
 
       <label for="boxQuantity">BOX Quantity</label>
       <input type="number" id="boxQuantity" placeholder="Box ki sankhya" required />
 
-      <label for="quantity">Quantity</label>
-      <input type="number" id="quantity" placeholder="Total quantity" required />
+      <label for="physicalQuantity">Physical Quantity</label>
+      <input type="number" id="physicalQuantity" placeholder="Physical quantity likhein" required />
 
-      <label for="remarks">Status / Remarks</label>
-      <textarea id="remarks" placeholder="Status ya koi note likhein"></textarea>
+      <label for="remarks">Remarks (Optional)</label>
+      <textarea id="remarks" placeholder="Koi extra note ho to likhein"></textarea>
 
-      <button type="submit" id="submitBtn">Save to Master Sheet</button>
+      <button type="submit" id="submitBtn">Save Data</button>
     </form>
 
     <p id="status"></p>
@@ -124,10 +122,11 @@
       status.textContent = "Data sheet mein bheja ja raha hai...";
 
       const payload = {
-        staffName: document.getElementById("staffName").value.trim(),
-        qcItem: document.getElementById("qcItem").value.trim(),
+        poNumber: document.getElementById("poNumber").value.trim(),
+        itemName: document.getElementById("itemName").value.trim(),
+        size: document.getElementById("size").value.trim(),
         boxQuantity: document.getElementById("boxQuantity").value.trim(),
-        quantity: document.getElementById("quantity").value.trim(),
+        physicalQuantity: document.getElementById("physicalQuantity").value.trim(),
         remarks: document.getElementById("remarks").value.trim()
       };
 
@@ -140,14 +139,14 @@
         });
 
         status.style.color = "#15803d";
-        status.textContent = "Data master sheet mein save ho gaya!";
+        status.textContent = "Data save ho gaya!";
         form.reset();
       } catch (err) {
         status.style.color = "#b91c1c";
         status.textContent = "Save karte waqt dikkat aayi. Dobara try karein.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "Save to Master Sheet";
+        btn.textContent = "Save Data";
       }
     });
   </script>
