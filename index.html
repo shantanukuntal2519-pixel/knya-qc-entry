@@ -183,7 +183,7 @@
       background: #ffffff;
       border: 1.5px solid #0f172a;
       border-radius: 6px;
-      padding: 6px;
+      padding: 4px 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -194,25 +194,30 @@
     .lbl-line {
       font-weight: bold;
       line-height: 1.15;
-      max-width: 100%;
+      width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .barcode-label svg {
-      max-width: 100%;
-      height: auto;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+      max-height: 68% !important;
+      display: block;
     }
 
     @media print {
-      body {
+      html, body {
         background: #ffffff !important;
         padding: 0 !important;
         margin: 0 !important;
+        width: auto !important;
+        height: auto !important;
       }
       .card {
         max-width: none !important;
-        width: 100% !important;
+        width: auto !important;
         box-shadow: none !important;
         border: none !important;
         border-radius: 0 !important;
@@ -223,20 +228,22 @@
         display: none !important;
       }
       .barcode-list {
-        margin-top: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
         gap: 0 !important;
         display: block !important;
       }
       .barcode-label {
         border: none !important;
         border-radius: 0 !important;
-        page-break-after: always;
-        break-after: page;
+        padding: 2px 4px !important;
+        page-break-after: always !important;
+        break-after: page !important;
         margin: 0 !important;
       }
       .barcode-label:last-child {
-        page-break-after: auto;
-        break-after: auto;
+        page-break-after: auto !important;
+        break-after: auto !important;
       }
     }
   </style>
@@ -257,7 +264,7 @@
       <button type="button" id="btnBcTab" class="mode-btn" onclick="openTab('bc')">Barcode</button>
     </div>
 
-    <!-- QC DATA TAB (UNCHANGED) -->
+    <!-- QC DATA TAB -->
     <div id="qcTab" class="tab-panel active">
       <form id="qcForm">
         <label for="poNumber">PO Number</label>
@@ -378,7 +385,6 @@
       }
     });
 
-    // Barcode Tab Logic
     let uploadedRows = [];
 
     function openTab(tabName) {
@@ -453,9 +459,8 @@
       dynStyle.textContent = `@media print { @page { size: ${w}in ${h}in; margin: 0; } }`;
 
       const compact = Math.min(w, h) <= 1.5;
-      const barH = compact ? 24 : 46;
-      const barW = compact ? 1.2 : 1.8;
-      const fontSz = compact ? 9 : 12;
+      const barH = compact ? 22 : 42;
+      const fontSz = compact ? 8 : 11;
 
       let count = 0;
 
@@ -466,8 +471,10 @@
 
         if (!vals.length) return;
 
-        const codeValue = vals[0];
-        const extraInfo = vals.slice(1).join(" | ");
+        // Lamba text ho to barcode thin/lamba na ho isliye short code banate hain
+        const codeValue = vals[0].slice(0, 24);
+        const extraInfo = vals.slice(1).join(" | ").slice(0, 45);
+        const adaptiveBarW = codeValue.length > 14 ? 1 : (compact ? 1.1 : 1.5);
 
         const label = document.createElement("div");
         label.className = "barcode-label";
@@ -492,11 +499,11 @@
         try {
           JsBarcode(`#${svgId}`, codeValue, {
             format: "CODE128",
-            width: barW,
+            width: adaptiveBarW,
             height: barH,
             displayValue: true,
             fontSize: fontSz,
-            margin: 2
+            margin: 1
           });
           count++;
         } catch (err) {
